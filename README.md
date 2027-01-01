@@ -4,6 +4,12 @@ A React and TypeScript chat prototype that carries hidden text in an image. Supa
 
 This is a [fork of PavanSuryaChintada/stego-chat-application](https://github.com/PavanSuryaChintada/stego-chat-application). The original history is intact. This guide documents the root application and adds a manual verification plan.
 
+## My contribution to this fork
+
+I added [image dimension checks](src/utils/steganography.ts) before canvas allocation and when loading a preview. A 16 megapixel RGBA canvas alone takes about 64 MB. The check limits each side to 8192 pixels and the total to 16 megapixels. The browser still decodes the file first, so this only bounds subsequent canvas work.
+
+Run the [boundary tests](src/utils/image-size.test.mjs) with Node 24 using `node --test src/utils/image-size.test.mjs`. They exercise 12 inputs including an exact limit, invalid numbers and oversized images.
+
 ## Code tour
 
 - [Chat interface](src/components/) handles the conversation and message controls.
