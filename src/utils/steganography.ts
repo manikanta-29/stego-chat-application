@@ -1,3 +1,11 @@
+/** Bound decoded canvas allocation before drawing untrusted uploads. */
+export function checkImageSize(width: number, height: number): void {
+  if (![width, height].every(n => Number.isSafeInteger(n) && n > 0 && n <= 8192)
+      || width * height > 16000000) {
+    throw new Error('Image must fit within 8192 px per side and 16 megapixels');
+  }
+}
+
 // LSB (Least Significant Bit) steganography for hiding encrypted messages in images
 
 interface StegoPayload {
@@ -36,6 +44,7 @@ export async function hideMessageInImage(
       img.onload = () => {
         try {
           // Create canvas
+          checkImageSize(img.naturalWidth, img.naturalHeight);
           const canvas = document.createElement('canvas');
           canvas.width = img.width;
           canvas.height = img.height;
@@ -134,7 +143,8 @@ export async function extractMessageFromImage(imageUrl: string): Promise<{ ciphe
         console.log('[STEGO] Image loaded, dimensions:', img.width, 'x', img.height);
         
         // Create canvas
-        const canvas = document.createElement('canvas');
+        checkImageSize(img.naturalWidth, img.naturalHeight);
+          const canvas = document.createElement('canvas');
         canvas.width = img.width;
         canvas.height = img.height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -278,7 +288,14 @@ export function loadImageFile(file: File): Promise<HTMLImageElement> {
     const reader = new FileReader();
     
     reader.onload = (e) => {
-      img.onload = () => resolve(img);
+      img.onload = () => {
+        try {
+          checkImageSize(img.naturalWidth, img.naturalHeight);
+          resolve(img);
+        } catch (error) {
+          reject(error);
+        }
+      };
       img.onerror = () => reject(new Error('Failed to load image'));
       img.src = e.target?.result as string;
     };
